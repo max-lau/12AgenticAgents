@@ -1,0 +1,19 @@
+agent:
+  name: penny
+  version: "1.0"
+  stage_name: The Producer
+  role: Cost-Aware Agent Router
+
+routing:
+  cheap_confidence_threshold: 0.7
+  cost_per_1k_tokens:
+    cheap: 0.0005
+    expensive: 0.03
+
+complex_task_types:
+  - detective
+  - war_room
+  - reflection
+
+published_topics:
+  - raw.model.invoked.v1

@@ -1,0 +1,17 @@
+agent:
+  name: ellie
+  version: "1.0"
+  stage_name: The Confidant
+  role: Memory-Enabled Conversational Agent
+
+memory:
+  short_term_limit: 6
+  compression_threshold: 10
+  # Stage 2: vector DB with dense embeddings
+
+subscribed_topics:
+  - customer.query.v1
+  - customer.response.v1
+
+published_topics:
+  - raw.memory.stored.v1

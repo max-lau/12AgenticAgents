@@ -1,0 +1,82 @@
+# The Twelve — Stage 1 Solo Sprint
+
+One umbrella program, twelve independent agent projects, one interactive performance.
+
+This repository is the **Stage 1 (solo tech)** build. It uses lightweight simulators for external systems and an in-memory event bus so you can run the full crisis performance on a laptop. Everything here upgrades cleanly into the enterprise Stage 2 later.
+
+## What is implemented
+
+### Sprints 1–2 complete
+
+- **Shared studio lot**
+  - `shared/contracts/` — versioned Pydantic event schemas and business entities.
+  - `shared/bus/` — event bus abstraction with an in-memory implementation (Redis-backed bus interface included).
+  - `shared/observability/` — structured tracing used by Iris from day one.
+  - `shared/knowledge/` — document store for Paige (TF-IDF in Stage 1, vector DB in Stage 2).
+- **Simulators**
+  - `simulators/port_authority.py` — emits port-closure webhooks, including duplicates and malformed payloads.
+  - `simulators/carrier_api.py`, `erp.py`, `crm.py` — staged backend stubs.
+- **Agents**
+  - **Vera** (`agents/vera/`) — The Perfectionist. Validates every event against its registered schema, retries on failure, dead-letters persistent failures.
+  - **Sam** (`agents/sam/`) — The First Responder. Receives the port-closure webhook, enforces idempotency, and publishes `crisis.declared`.
+  - **Iris** (`agents/iris/`) — The Watchtower. Traces every event, exposes a live dashboard, supports replay by correlation ID.
+  - **Paige** (`agents/paige/`) — The Librarian. RAG with citation grounding, confidence flags, and human fallback.
+  - **Ellie** (`agents/ellie/`) — The Confidant. Cross-channel conversation memory with compression and relevance scoring.
+  - **Penny** (`agents/penny/`) — The Producer. Cost-aware model router with early exit and per-decision analytics.
+
+## Quick start
+
+```bash
+# 1. Create a virtual environment and install dependencies
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+
+# 2. Run the demos
+python scripts/run_crisis_demo.py     # Sprint 1: Sam, Vera, Iris
+python scripts/run_sprint2_demo.py    # Sprint 2: Paige, Ellie, Penny + ensemble
+```
+
+You will see:
+- The port authority sends a closure webhook (plus duplicates and one malformed payload).
+- Sam receives it exactly once and publishes a crisis event.
+- Vera validates the event and either forwards it or dead-letters failures.
+- Paige answers customer questions with citations, and falls back to humans when grounding is weak.
+- Ellie remembers the same customer across chat and email.
+- Penny routes simple tasks to cheap models and complex tasks to expensive ones.
+- Iris traces everything and prints a dashboard summary.
+
+## Project structure
+
+```
+the-twelve/
+├── shared/
+│   ├── contracts/          # Pydantic schemas: envelope, events, entities
+│   ├── bus/                # Event bus abstraction + in-memory impl
+│   ├── observability/      # Tracing and structured logging
+│   └── knowledge/          # Document store for Paige
+├── simulators/             # Staged external systems
+├── agents/
+│   ├── sam/                # Event-triggered automation agent
+│   ├── vera/               # Structured-output validation agent
+│   ├── iris/               # Production observability agent
+│   ├── paige/              # RAG agent with citations
+│   ├── ellie/              # Memory-enabled conversational agent
+│   └── penny/              # Cost-aware model router
+├── scripts/                # Runners and demos
+└── tests/                  # Cross-agent integration tests
+```
+
+## Design rules
+
+1. **One agent, one project.** Each agent has its own directory, config, and tests.
+2. **Contract-first.** Every event has a registered Pydantic schema.
+3. **Event-only communication.** Agents never call each other directly; they publish/subscribe on the bus.
+4. **Observability from day one.** Iris traces every event; retrofitting later is painful.
+5. **Simulators, not integrations.** External systems are staged so the performance runs locally.
+
+## Next sprints
+
+- **Sprint 3:** Ray (ReAct), Duke (tool orchestration), Simon (debate), Grace (human-in-the-loop).
+- **Sprint 4:** Echo (self-reflection + auto-eval), mature Iris (alerts, canary rollback).
+- **Sprint 5:** Opening-night performance + Frank (open-source pattern repo).

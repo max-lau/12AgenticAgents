@@ -1,0 +1,27 @@
+agent:
+  name: vera
+  version: "1.0"
+  stage_name: The Perfectionist
+  role: Structured Output Agent
+
+validation:
+  max_retries: 2
+  strict_mode: true
+
+subscribed_topics:
+  - raw.port.closure.v1
+  - raw.crisis.declared.v1
+  - raw.customer.query.v1
+  - raw.customer.response.v1
+  - raw.memory.stored.v1
+  - raw.model.invoked.v1
+
+published_topics:
+  - port.closure.v1
+  - crisis.declared.v1
+  - customer.query.v1
+  - customer.response.v1
+  - memory.stored.v1
+  - model.invoked.v1
+  - validation.failed.v1
+  - dead.letter.v1
