@@ -1,0 +1,23 @@
+agent:
+  name: duke
+  version: "1.0"
+  stage_name: The Conductor
+  role: Multi-Tool Orchestrator Agent
+
+orchestration:
+  parallel_branches: true
+  conflict_resolution: priority_rules
+
+permissions:
+  - carrier:quote
+  - customs:precheck
+  - warehouse:book
+  - notify:send
+  - finance:hold
+
+subscribed_topics:
+  - crisis.declared.v1
+
+published_topics:
+  - raw.reroute.plan.v1
+  - raw.tool.invoked.v1

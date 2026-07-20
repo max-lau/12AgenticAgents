@@ -6,7 +6,7 @@ This repository is the **Stage 1 (solo tech)** build. It uses lightweight simula
 
 ## What is implemented
 
-### Sprints 1–2 complete
+### Sprints 1–3 complete
 
 - **Shared studio lot**
   - `shared/contracts/` — versioned Pydantic event schemas and business entities.
@@ -23,6 +23,10 @@ This repository is the **Stage 1 (solo tech)** build. It uses lightweight simula
   - **Paige** (`agents/paige/`) — The Librarian. RAG with citation grounding, confidence flags, and human fallback.
   - **Ellie** (`agents/ellie/`) — The Confidant. Cross-channel conversation memory with compression and relevance scoring.
   - **Penny** (`agents/penny/`) — The Producer. Cost-aware model router with early exit and per-decision analytics.
+  - **Ray** (`agents/ray/`) — The Detective. ReAct planning loop with iteration limits, self-critique, and fraud detection.
+  - **Duke** (`agents/duke/`) — The Conductor. Multi-tool orchestration with parallel execution, permission scoping, and conflict resolution.
+  - **Simon** (`agents/simon/`) — The War Room. Multi-agent debate with proposers, critic, voting, and minority report.
+  - **Grace** (`agents/grace/`) — The Diplomat. Human-in-the-loop approval with evidence packaging and immutable audit trail.
 
 ## Quick start
 
@@ -35,6 +39,7 @@ pip install -e ".[dev]"
 # 2. Run the demos
 python scripts/run_crisis_demo.py     # Sprint 1: Sam, Vera, Iris
 python scripts/run_sprint2_demo.py    # Sprint 2: Paige, Ellie, Penny + ensemble
+python scripts/run_sprint3_demo.py    # Sprint 3: Ray, Duke, Simon, Grace + ensemble
 ```
 
 You will see:
@@ -44,6 +49,10 @@ You will see:
 - Paige answers customer questions with citations, and falls back to humans when grounding is weak.
 - Ellie remembers the same customer across chat and email.
 - Penny routes simple tasks to cheap models and complex tasks to expensive ones.
+- Ray investigates a suspicious reroute request with a visible ReAct loop and detects fraud.
+- Duke coordinates carrier, customs, and warehouse tools in parallel, resolving priority conflicts.
+- Simon runs a war-room debate and recommends a hybrid rerouting strategy.
+- Grace pauses on high-stakes decisions, packages evidence, and records approvals in an audit trail.
 - Iris traces everything and prints a dashboard summary.
 
 ## Project structure
@@ -62,7 +71,11 @@ the-twelve/
 │   ├── iris/               # Production observability agent
 │   ├── paige/              # RAG agent with citations
 │   ├── ellie/              # Memory-enabled conversational agent
-│   └── penny/              # Cost-aware model router
+│   ├── penny/              # Cost-aware model router
+│   ├── ray/                # ReAct planning / fraud investigation agent
+│   ├── duke/               # Multi-tool orchestrator
+│   ├── simon/              # Multi-agent debate system
+│   └── grace/              # Human-in-the-loop approval agent
 ├── scripts/                # Runners and demos
 └── tests/                  # Cross-agent integration tests
 ```
@@ -77,6 +90,5 @@ the-twelve/
 
 ## Next sprints
 
-- **Sprint 3:** Ray (ReAct), Duke (tool orchestration), Simon (debate), Grace (human-in-the-loop).
 - **Sprint 4:** Echo (self-reflection + auto-eval), mature Iris (alerts, canary rollback).
 - **Sprint 5:** Opening-night performance + Frank (open-source pattern repo).

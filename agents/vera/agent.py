@@ -39,6 +39,13 @@ class VeraAgent:
             "raw.customer.response.v1",
             "raw.memory.stored.v1",
             "raw.model.invoked.v1",
+            "raw.fraud.suspected.v1",
+            "raw.investigation.complete.v1",
+            "raw.tool.invoked.v1",
+            "raw.reroute.plan.v1",
+            "raw.strategy.recommended.v1",
+            "raw.approval.requested.v1",
+            "raw.approval.resolved.v1",
         ]
         for event_type in raw_topics:
             await self.bus.subscribe(event_type, self._on_raw_event)

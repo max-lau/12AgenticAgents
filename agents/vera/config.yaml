@@ -15,6 +15,13 @@ subscribed_topics:
   - raw.customer.response.v1
   - raw.memory.stored.v1
   - raw.model.invoked.v1
+  - raw.fraud.suspected.v1
+  - raw.investigation.complete.v1
+  - raw.tool.invoked.v1
+  - raw.reroute.plan.v1
+  - raw.strategy.recommended.v1
+  - raw.approval.requested.v1
+  - raw.approval.resolved.v1
 
 published_topics:
   - port.closure.v1
@@ -23,5 +30,12 @@ published_topics:
   - customer.response.v1
   - memory.stored.v1
   - model.invoked.v1
+  - fraud.suspected.v1
+  - investigation.complete.v1
+  - tool.invoked.v1
+  - reroute.plan.v1
+  - strategy.recommended.v1
+  - approval.requested.v1
+  - approval.resolved.v1
   - validation.failed.v1
   - dead.letter.v1

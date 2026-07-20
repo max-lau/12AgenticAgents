@@ -97,3 +97,89 @@ class ModelInvokedV1(BaseModel):
     estimated_usd: float
     latency_ms: float
     invoked_at: datetime
+
+
+class FraudSuspectedV1(BaseModel):
+    """Payload for fraud.suspected.v1 events emitted by Ray."""
+
+    event_schema_version: Literal["1.0"] = "1.0"
+    case_id: str
+    shipment_id: str
+    suspicious_request_id: str
+    reasoning: list[dict[str, str]]
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    detected_at: datetime
+
+
+class InvestigationCompleteV1(BaseModel):
+    """Payload for investigation.complete.v1 events emitted by Ray."""
+
+    event_schema_version: Literal["1.0"] = "1.0"
+    case_id: str
+    shipment_id: str
+    verdict: Literal["fraud", "legitimate", "inconclusive"]
+    reasoning: list[dict[str, str]]
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    completed_at: datetime
+
+
+class ToolInvokedV1(BaseModel):
+    """Payload for tool.invoked.v1 events emitted by Duke."""
+
+    event_schema_version: Literal["1.0"] = "1.0"
+    invocation_id: str
+    tool_name: str
+    agent: str
+    input: dict
+    output: dict
+    latency_ms: float
+    invoked_at: datetime
+
+
+class ReroutePlanV1(BaseModel):
+    """Payload for reroute.plan.v1 events emitted by Duke."""
+
+    event_schema_version: Literal["1.0"] = "1.0"
+    plan_id: str
+    incident_id: str
+    shipments: list[dict]
+    estimated_cost_usd: float
+    estimated_time_hours: float
+    approved: bool = False
+    generated_at: datetime
+
+
+class StrategyRecommendedV1(BaseModel):
+    """Payload for strategy.recommended.v1 events emitted by Simon."""
+
+    event_schema_version: Literal["1.0"] = "1.0"
+    debate_id: str
+    incident_id: str
+    recommendation: str
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    minority_report: Optional[str] = None
+    generated_at: datetime
+
+
+class ApprovalRequestedV1(BaseModel):
+    """Payload for approval.requested.v1 events emitted by Grace."""
+
+    event_schema_version: Literal["1.0"] = "1.0"
+    request_id: str
+    request_type: str
+    stakes: Literal["low", "medium", "high", "critical"]
+    evidence: list[dict]
+    options: list[dict]
+    deadline: Optional[datetime] = None
+    requested_at: datetime
+
+
+class ApprovalResolvedV1(BaseModel):
+    """Payload for approval.resolved.v1 events emitted by Grace."""
+
+    event_schema_version: Literal["1.0"] = "1.0"
+    request_id: str
+    decision: Literal["approved", "rejected", "modified"]
+    decider: str
+    notes: Optional[str] = None
+    resolved_at: datetime

@@ -1,0 +1,16 @@
+agent:
+  name: ray
+  version: "1.0"
+  stage_name: The Detective
+  role: ReAct Planning Agent
+
+reasoning:
+  max_iterations: 6
+  loop: observe -> think -> act -> reflect
+
+subscribed_topics:
+  - crisis.declared.v1
+
+published_topics:
+  - raw.fraud.suspected.v1
+  - raw.investigation.complete.v1

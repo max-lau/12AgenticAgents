@@ -1,0 +1,25 @@
+agent:
+  name: grace
+  version: "1.0"
+  stage_name: The Diplomat
+  role: Human-in-the-Loop Approval Agent
+
+approval_rules:
+  fraud.suspected.v1: critical
+  reroute.plan.v1: high
+  strategy.recommended.v1: medium
+
+# Stage 1: auto-resolve selected types for demo purposes.
+# In production, remove this and drive from a real approval UI.
+auto_resolve:
+  fraud_confirmation: approved
+  emergency_reroute: approved
+
+subscribed_topics:
+  - fraud.suspected.v1
+  - reroute.plan.v1
+  - strategy.recommended.v1
+
+published_topics:
+  - raw.approval.requested.v1
+  - raw.approval.resolved.v1

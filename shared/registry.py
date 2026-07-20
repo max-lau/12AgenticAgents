@@ -5,13 +5,20 @@ from typing import Any, Type
 from pydantic import BaseModel
 
 from shared.contracts.events import (
+    ApprovalRequestedV1,
+    ApprovalResolvedV1,
     CrisisDeclaredV1,
     CustomerQueryV1,
     CustomerResponseV1,
     DeadLetterV1,
+    FraudSuspectedV1,
+    InvestigationCompleteV1,
     MemoryStoredV1,
     ModelInvokedV1,
     PortClosureV1,
+    ReroutePlanV1,
+    StrategyRecommendedV1,
+    ToolInvokedV1,
     ValidationFailedV1,
 )
 
@@ -25,6 +32,13 @@ EVENT_REGISTRY: dict[str, Type[BaseModel]] = {
     "customer.response.v1": CustomerResponseV1,
     "memory.stored.v1": MemoryStoredV1,
     "model.invoked.v1": ModelInvokedV1,
+    "fraud.suspected.v1": FraudSuspectedV1,
+    "investigation.complete.v1": InvestigationCompleteV1,
+    "tool.invoked.v1": ToolInvokedV1,
+    "reroute.plan.v1": ReroutePlanV1,
+    "strategy.recommended.v1": StrategyRecommendedV1,
+    "approval.requested.v1": ApprovalRequestedV1,
+    "approval.resolved.v1": ApprovalResolvedV1,
 }
 
 

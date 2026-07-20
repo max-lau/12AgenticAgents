@@ -1,0 +1,19 @@
+agent:
+  name: simon
+  version: "1.0"
+  stage_name: The War Room
+  role: Multi-Agent Debate System
+
+debate:
+  proposers:
+    - Rail Advocate
+    - Air Advocate
+    - Hybrid Advocate
+  critic: 1
+  voting: score_based
+
+subscribed_topics:
+  - reroute.plan.v1
+
+published_topics:
+  - raw.strategy.recommended.v1
