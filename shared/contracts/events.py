@@ -183,3 +183,76 @@ class ApprovalResolvedV1(BaseModel):
     decider: str
     notes: Optional[str] = None
     resolved_at: datetime
+
+
+class CrisisResolvedV1(BaseModel):
+    """Payload for crisis.resolved.v1 events."""
+
+    event_schema_version: Literal["1.0"] = "1.0"
+    incident_id: str
+    resolution_summary: str
+    shipments_saved: int
+    hours_automated: int
+    fraud_loss_prevented_usd: float
+    ai_cost_usd: float
+    resolved_at: datetime
+
+
+class EvaluationCompleteV1(BaseModel):
+    """Payload for evaluation.complete.v1 events emitted by Echo."""
+
+    event_schema_version: Literal["1.0"] = "1.0"
+    evaluation_id: str
+    incident_id: str
+    scores: dict[str, float]
+    findings: list[dict[str, str]]
+    overall_score: float = Field(..., ge=0.0, le=1.0)
+    completed_at: datetime
+
+
+class PlaybookImprovedV1(BaseModel):
+    """Payload for playbook.improved.v1 events emitted by Echo."""
+
+    event_schema_version: Literal["1.0"] = "1.0"
+    improvement_id: str
+    target_agent: str
+    original_constraint: str
+    improved_constraint: str
+    expected_impact: str
+    generated_at: datetime
+
+
+class AlertTriggeredV1(BaseModel):
+    """Payload for alert.triggered.v1 events emitted by Iris."""
+
+    event_schema_version: Literal["1.0"] = "1.0"
+    alert_id: str
+    alert_type: str
+    severity: Literal["info", "warning", "critical"]
+    message: str
+    source_event_id: Optional[str] = None
+    triggered_at: datetime
+
+
+class CanaryStartedV1(BaseModel):
+    """Payload for canary.started.v1 events emitted by Iris."""
+
+    event_schema_version: Literal["1.0"] = "1.0"
+    canary_id: str
+    improvement_id: str
+    traffic_percent: float = Field(..., ge=0.0, le=100.0)
+    control_group_percent: float = Field(..., ge=0.0, le=100.0)
+    started_at: datetime
+
+
+class CanaryCompletedV1(BaseModel):
+    """Payload for canary.completed.v1 events emitted by Iris."""
+
+    event_schema_version: Literal["1.0"] = "1.0"
+    canary_id: str
+    improvement_id: str
+    result: Literal["promoted", "rolled_back"]
+    treatment_metrics: dict[str, float]
+    control_metrics: dict[str, float]
+    reason: str
+    completed_at: datetime

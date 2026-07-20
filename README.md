@@ -6,7 +6,7 @@ This repository is the **Stage 1 (solo tech)** build. It uses lightweight simula
 
 ## What is implemented
 
-### Sprints 1–3 complete
+### Sprints 1–4 complete
 
 - **Shared studio lot**
   - `shared/contracts/` — versioned Pydantic event schemas and business entities.
@@ -19,7 +19,7 @@ This repository is the **Stage 1 (solo tech)** build. It uses lightweight simula
 - **Agents**
   - **Vera** (`agents/vera/`) — The Perfectionist. Validates every event against its registered schema, retries on failure, dead-letters persistent failures.
   - **Sam** (`agents/sam/`) — The First Responder. Receives the port-closure webhook, enforces idempotency, and publishes `crisis.declared`.
-  - **Iris** (`agents/iris/`) — The Watchtower. Traces every event, exposes a live dashboard, supports replay by correlation ID.
+  - **Iris** (`agents/iris/`) — The Watchtower. Traces every event, exposes a live dashboard, supports replay by correlation ID, and triggers alerts on anomalies, canary regressions, and rollback conditions.
   - **Paige** (`agents/paige/`) — The Librarian. RAG with citation grounding, confidence flags, and human fallback.
   - **Ellie** (`agents/ellie/`) — The Confidant. Cross-channel conversation memory with compression and relevance scoring.
   - **Penny** (`agents/penny/`) — The Producer. Cost-aware model router with early exit and per-decision analytics.
@@ -27,6 +27,7 @@ This repository is the **Stage 1 (solo tech)** build. It uses lightweight simula
   - **Duke** (`agents/duke/`) — The Conductor. Multi-tool orchestration with parallel execution, permission scoping, and conflict resolution.
   - **Simon** (`agents/simon/`) — The War Room. Multi-agent debate with proposers, critic, voting, and minority report.
   - **Grace** (`agents/grace/`) — The Diplomat. Human-in-the-loop approval with evidence packaging and immutable audit trail.
+  - **Echo** (`agents/echo/`) — The Mirror. Self-reflective evaluation agent that scores crisis responses and proposes playbook improvements.
 
 ## Quick start
 
@@ -40,6 +41,7 @@ pip install -e ".[dev]"
 python scripts/run_crisis_demo.py     # Sprint 1: Sam, Vera, Iris
 python scripts/run_sprint2_demo.py    # Sprint 2: Paige, Ellie, Penny + ensemble
 python scripts/run_sprint3_demo.py    # Sprint 3: Ray, Duke, Simon, Grace + ensemble
+python scripts/run_sprint4_demo.py    # Sprint 4: Echo + mature Iris + full ensemble
 ```
 
 You will see:
@@ -53,7 +55,8 @@ You will see:
 - Duke coordinates carrier, customs, and warehouse tools in parallel, resolving priority conflicts.
 - Simon runs a war-room debate and recommends a hybrid rerouting strategy.
 - Grace pauses on high-stakes decisions, packages evidence, and records approvals in an audit trail.
-- Iris traces everything and prints a dashboard summary.
+- Echo evaluates resolved crises, scores the ensemble, and proposes playbook improvements for weak dimensions.
+- Iris traces everything, prints a dashboard summary, triggers alerts on anomalies, and monitors canary rollouts/rollbacks.
 
 ## Project structure
 
@@ -75,7 +78,8 @@ the-twelve/
 │   ├── ray/                # ReAct planning / fraud investigation agent
 │   ├── duke/               # Multi-tool orchestrator
 │   ├── simon/              # Multi-agent debate system
-│   └── grace/              # Human-in-the-loop approval agent
+│   ├── grace/              # Human-in-the-loop approval agent
+│   └── echo/               # Self-reflective evaluation agent
 ├── scripts/                # Runners and demos
 └── tests/                  # Cross-agent integration tests
 ```
@@ -90,5 +94,4 @@ the-twelve/
 
 ## Next sprints
 
-- **Sprint 4:** Echo (self-reflection + auto-eval), mature Iris (alerts, canary rollback).
 - **Sprint 5:** Opening-night performance + Frank (open-source pattern repo).

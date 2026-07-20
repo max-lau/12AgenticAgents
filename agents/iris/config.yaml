@@ -10,6 +10,12 @@ observability:
   # Stage 2: forward to LangSmith / Arize
   export_url: null
 
+alert_rules:
+  dead_letter_rate_threshold: 0.05
+  validation_failure_rate_threshold: 0.10
+  high_cost_usd_threshold: 5000.0
+  canary_error_rate_delta_threshold: 0.05
+
 subscribed_topics:
   - raw.port.closure.v1
   - port.closure.v1
@@ -37,7 +43,20 @@ subscribed_topics:
   - approval.requested.v1
   - raw.approval.resolved.v1
   - approval.resolved.v1
+  - raw.crisis.resolved.v1
+  - crisis.resolved.v1
+  - raw.evaluation.complete.v1
+  - evaluation.complete.v1
+  - raw.playbook.improved.v1
+  - playbook.improved.v1
+  - raw.alert.triggered.v1
+  - alert.triggered.v1
+  - raw.canary.started.v1
+  - canary.started.v1
+  - raw.canary.completed.v1
+  - canary.completed.v1
   - validation.failed.v1
   - dead.letter.v1
 
-published_topics: []
+published_topics:
+  - raw.alert.triggered.v1

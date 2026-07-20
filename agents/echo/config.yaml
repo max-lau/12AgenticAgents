@@ -1,0 +1,13 @@
+agent:
+  name: echo
+  version: "1.0"
+  stage_name: The Mirror
+  role: Self-reflective evaluation and playbook improvement agent
+
+subscribed_topics:
+  - crisis.resolved.v1
+  - canary.completed.v1
+
+published_topics:
+  - raw.evaluation.complete.v1
+  - raw.playbook.improved.v1

@@ -46,6 +46,12 @@ class VeraAgent:
             "raw.strategy.recommended.v1",
             "raw.approval.requested.v1",
             "raw.approval.resolved.v1",
+            "raw.crisis.resolved.v1",
+            "raw.evaluation.complete.v1",
+            "raw.playbook.improved.v1",
+            "raw.alert.triggered.v1",
+            "raw.canary.started.v1",
+            "raw.canary.completed.v1",
         ]
         for event_type in raw_topics:
             await self.bus.subscribe(event_type, self._on_raw_event)
