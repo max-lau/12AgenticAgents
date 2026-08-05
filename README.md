@@ -98,19 +98,20 @@ the-twelve/
 
 ## Stage 2 preview: DeepSeek cost-aware routing
 
-Penny can route real LLM calls through DeepSeek's API:
+Penny, Paige, Ray, and Simon can use real DeepSeek LLM calls:
 
 1. Sign up at [platform.deepseek.com](https://platform.deepseek.com/sign_up) and create an API key.
 2. Set the environment variable:
    ```bash
    export DEEPSEEK_API_KEY="sk-..."
    ```
-3. Run the Stage 2 preview demo:
+3. Run a Stage 2 preview demo:
    ```bash
-   python scripts/run_deepseek_cost_demo.py
+   python scripts/run_deepseek_cost_demo.py          # cost-aware routing comparison
+   python scripts/run_opening_night.py               # full narrative with real LLM text
    ```
 
-The demo sends one cheap task to `deepseek-v4-flash` and one complex task to `deepseek-v4-pro`, then prints the real token counts, latency, and cost savings. If `DEEPSEEK_API_KEY` is not set, Penny falls back to simulation so all other demos still work.
+With the key set, Paige synthesizes answers from retrieved docs, Ray generates real investigation reasoning, Simon generates war-room pitches and critiques, and Penny routes by cost tier. The opening-night curtain call prints the total real LLM cost and token count. If `DEEPSEEK_API_KEY` is not set, every agent falls back to simulation so all demos still work.
 
 ## Design rules
 

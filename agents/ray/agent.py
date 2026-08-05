@@ -11,6 +11,7 @@ from uuid import uuid4
 from shared.bus.base import EventBus
 from shared.contracts.envelope import EventEnvelope
 from shared.contracts.events import CrisisDeclaredV1, FraudSuspectedV1, InvestigationCompleteV1
+from shared.llm import LLMClient
 
 
 class InvestigationTool:
@@ -75,12 +76,16 @@ class RayAgent:
         bus: EventBus,
         max_iterations: int = 6,
         producer_tag: str = "ray.v1",
+        llm_client: LLMClient | None = None,
     ) -> None:
         self.bus = bus
         self.max_iterations = max_iterations
         self.producer_tag = producer_tag
         self.tool = InvestigationTool()
+        self.llm_client = llm_client
         self._stats = {"investigations": 0, "frauds_detected": 0, "inconclusive": 0}
+        self._llm_cost_usd = 0.0
+        self._llm_invocations = 0
 
     async def start(self) -> None:
         """Subscribe to crisis declarations and trigger investigations."""
@@ -126,7 +131,7 @@ class RayAgent:
             # Observe
             observation = self._observe(iteration, evidence)
             # Think
-            thought = self._think(observation, evidence)
+            thought = await self._think(observation, evidence)
             reasoning.append({"iteration": str(iteration), "thought": thought})
             # Act
             action, result = self._act(
@@ -139,7 +144,7 @@ class RayAgent:
             evidence.append(result)
             reasoning.append({"iteration": f"{iteration}a", "action": action, "result": str(result)})
             # Reflect
-            reflection = self._reflect(evidence)
+            reflection = await self._reflect(evidence)
             reasoning.append({"iteration": f"{iteration}b", "reflection": reflection})
 
             if "FRAUD_CONFIRMED" in reflection:
@@ -166,7 +171,22 @@ class RayAgent:
         last = evidence[-1]
         return f"Iteration {iteration}. Last finding: {last['tool']} -> suspicious={last.get('suspicious', 'N/A')}."
 
-    def _think(self, observation: str, evidence: list[dict[str, Any]]) -> str:
+    async def _think(self, observation: str, evidence: list[dict[str, Any]]) -> str:
+        if self.llm_client is not None:
+            prompt = (
+                f"Observation: {observation}\n"
+                f"Evidence so far: {evidence}\n\n"
+                "As a fraud investigator, what is your next thought? Be concise."
+            )
+            llm_result = await self.llm_client.generate(
+                prompt=prompt,
+                system="You are a careful fraud investigator thinking step by step.",
+                model="expensive",
+            )
+            self._llm_cost_usd += llm_result.estimated_usd
+            self._llm_invocations += 1
+            return llm_result.text
+
         if not evidence:
             return "I should verify the requester's authorization first."
         tools_used = {e["tool"] for e in evidence}
@@ -196,10 +216,37 @@ class RayAgent:
         # All tools used; re-run warehouse check to allow reflection to conclude.
         return "check_warehouse_age", self.tool.check_warehouse_age(destination_warehouse)
 
-    def _reflect(self, evidence: list[dict[str, Any]]) -> str:
+    async def _reflect(self, evidence: list[dict[str, Any]]) -> str:
         auth = next((e for e in evidence if e["tool"] == "check_authorization"), None)
         tz = next((e for e in evidence if e["tool"] == "check_timezone"), None)
         wh = next((e for e in evidence if e["tool"] == "check_warehouse_age"), None)
+
+        if self.llm_client is not None:
+            prompt = (
+                f"Evidence: {evidence}\n\n"
+                "Based on this evidence, respond with exactly one of:\n"
+                "- FRAUD_CONFIRMED: <reason>\n"
+                "- NO_FRAUD: <reason>\n"
+                "- INCONCLUSIVE: <reason>"
+            )
+            llm_result = await self.llm_client.generate(
+                prompt=prompt,
+                system="You are a fraud investigator rendering a verdict.",
+                model="expensive",
+            )
+            self._llm_cost_usd += llm_result.estimated_usd
+            self._llm_invocations += 1
+            verdict_text = llm_result.text.strip()
+            # Preserve rule-based guarantee: if the evidence clearly confirms fraud,
+            # force the FRAUD_CONFIRMED token so the loop terminates correctly.
+            if auth and tz and wh:
+                if not auth["authorized"] and tz["suspicious"] and wh["suspicious"]:
+                    if "FRAUD_CONFIRMED" not in verdict_text:
+                        verdict_text = "FRAUD_CONFIRMED: " + verdict_text
+                elif auth["authorized"] and not tz["suspicious"] and not wh["suspicious"]:
+                    if "NO_FRAUD" not in verdict_text:
+                        verdict_text = "NO_FRAUD: " + verdict_text
+            return verdict_text
 
         if auth and tz and wh:
             if not auth["authorized"] and tz["suspicious"] and wh["suspicious"]:
@@ -264,5 +311,12 @@ class RayAgent:
             )
         )
 
+    def llm_cost(self) -> float:
+        return self._llm_cost_usd
+
     def stats(self) -> dict[str, Any]:
-        return dict(self._stats)
+        return {
+            **self._stats,
+            "llm_invocations": self._llm_invocations,
+            "llm_cost_usd": round(self._llm_cost_usd, 6),
+        }

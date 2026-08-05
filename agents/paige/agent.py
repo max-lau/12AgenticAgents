@@ -12,6 +12,7 @@ from shared.bus.base import EventBus
 from shared.contracts.envelope import EventEnvelope
 from shared.contracts.events import CustomerQueryV1, CustomerResponseV1
 from shared.knowledge import DocumentStore
+from shared.llm import LLMClient
 
 
 class PaigeAgent:
@@ -29,13 +30,17 @@ class PaigeAgent:
         producer_tag: str = "paige.v1",
         confidence_threshold: float = 0.2,
         memory_lookup: Callable[[str, str], str] | None = None,
+        llm_client: LLMClient | None = None,
     ) -> None:
         self.bus = bus
         self.store = document_store
         self.producer_tag = producer_tag
         self.confidence_threshold = confidence_threshold
         self.memory_lookup = memory_lookup or (lambda _cid, _q: "")
+        self.llm_client = llm_client
         self._stats = {"queries_answered": 0, "human_fallbacks": 0, "documents_retrieved": 0}
+        self._llm_cost_usd = 0.0
+        self._llm_invocations = 0
 
     async def start(self) -> None:
         """Subscribe to validated customer queries."""
@@ -53,7 +58,7 @@ class PaigeAgent:
         results = self.store.search(search_query, top_k=3)
         self._stats["documents_retrieved"] += len(results)
 
-        response_payload = self._compose_response(query, results)
+        response_payload = await self._compose_response(query, results)
 
         response_event = EventEnvelope(
             event_type="raw.customer.response.v1",
@@ -69,7 +74,7 @@ class PaigeAgent:
         else:
             self._stats["queries_answered"] += 1
 
-    def _compose_response(
+    async def _compose_response(
         self,
         query: CustomerQueryV1,
         results: list[tuple[Any, float]],
@@ -104,10 +109,14 @@ class PaigeAgent:
                 generated_at=datetime.now(timezone.utc),
             )
 
-        answer = (
-            f"Based on {top_doc.title}: {top_doc.excerpt(max_chars=250)} "
-            f"If you need the full policy, reference document {top_doc.doc_id}."
-        )
+        if self.llm_client is not None:
+            answer = await self._generate_llm_answer(query, results)
+        else:
+            answer = (
+                f"Based on {top_doc.title}: {top_doc.excerpt(max_chars=250)} "
+                f"If you need the full policy, reference document {top_doc.doc_id}."
+            )
+
         citations = [
             {
                 "doc_id": doc.doc_id,
@@ -127,5 +136,37 @@ class PaigeAgent:
             generated_at=datetime.now(timezone.utc),
         )
 
+    async def _generate_llm_answer(
+        self,
+        query: CustomerQueryV1,
+        results: list[tuple[Any, float]],
+    ) -> str:
+        """Use a real LLM to synthesize a grounded answer from retrieved docs."""
+        context = "\n\n".join(
+            f"Document {doc.doc_id} ({doc.title}): {doc.excerpt(max_chars=300)}"
+            for doc, _score in results
+        )
+        prompt = (
+            f"Customer question: {query.question}\n\n"
+            f"Relevant documentation:\n{context}\n\n"
+            "Answer the customer question concisely using only the information above. "
+            "If the documentation does not contain the answer, say you do not know."
+        )
+        llm_result = await self.llm_client.generate(
+            prompt=prompt,
+            system="You are a concise customer-support assistant. Cite document IDs implicitly.",
+            model="cheap",
+        )
+        self._llm_cost_usd += llm_result.estimated_usd
+        self._llm_invocations += 1
+        return llm_result.text
+
+    def llm_cost(self) -> float:
+        return self._llm_cost_usd
+
     def stats(self) -> dict[str, Any]:
-        return dict(self._stats)
+        return {
+            **self._stats,
+            "llm_invocations": self._llm_invocations,
+            "llm_cost_usd": round(self._llm_cost_usd, 6),
+        }

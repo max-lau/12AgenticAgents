@@ -7,6 +7,7 @@ and presented.
 
 import asyncio
 import json
+import os
 from datetime import datetime, timezone
 
 from agents.duke import DukeAgent
@@ -30,18 +31,31 @@ from shared.contracts.events import (
     CustomerQueryV1,
 )
 from shared.knowledge import DocumentStore, load_default_documents
+from shared.llm import DeepSeekClient, DeepSeekLLMClient
 from shared.observability.tracer import Tracer
 from simulators.port_authority import simulate_port_closure_burst
 
 
 async def main() -> None:
+    deepseek_api_key = os.environ.get("DEEPSEEK_API_KEY")
+    real_llm_mode = bool(deepseek_api_key)
+
     print("=" * 78)
-    print("THE TWELVE — Opening Night")
+    print("THE TWELVE - Opening Night")
     print("A Stage-1 Solo Performance: Twelve Agents, One Crisis, One Learning Loop")
+    if real_llm_mode:
+        print("[STAGE 2 PREVIEW] Real DeepSeek LLM calls enabled for Paige, Ray, Simon, Penny")
+    else:
+        print("[SIMULATION MODE] Set DEEPSEEK_API_KEY to enable real LLM calls")
     print("=" * 78)
 
     bus = InMemoryEventBus()
     tracer = Tracer(service_name="iris-opening-night")
+
+    # Optional Stage 2 LLM client shared by the narrative agents.
+    llm_client: DeepSeekLLMClient | None = None
+    if real_llm_mode:
+        llm_client = DeepSeekLLMClient(DeepSeekClient(api_key=deepseek_api_key))
 
     # Cast of twelve.
     vera = VeraAgent(bus=bus)
@@ -51,12 +65,20 @@ async def main() -> None:
         tracer=tracer,
         alert_rules={"high_cost_usd_threshold": 2_500.0},
     )
-    paige = PaigeAgent(bus=bus, document_store=DocumentStore(load_default_documents()))
+    paige = PaigeAgent(
+        bus=bus,
+        document_store=DocumentStore(load_default_documents()),
+        llm_client=llm_client,
+    )
     ellie = EllieAgent(bus=bus)
-    penny = PennyAgent(bus=bus)
-    ray = RayAgent(bus=bus)
+    penny = PennyAgent(
+        bus=bus,
+        deepseek_client=llm_client._client if llm_client else None,
+        use_real_llm=real_llm_mode,
+    )
+    ray = RayAgent(bus=bus, llm_client=llm_client)
     duke = DukeAgent(bus=bus)
-    simon = SimonAgent(bus=bus)
+    simon = SimonAgent(bus=bus, llm_client=llm_client)
     grace = GraceAgent(
         bus=bus,
         auto_resolve={
@@ -238,6 +260,18 @@ async def main() -> None:
     print("\n" + "=" * 78)
     print("CURTAIN CALL — Agent Contributions")
     print("=" * 78)
+
+    llm_summary = {
+        "mode": "real (DeepSeek)" if real_llm_mode else "simulated",
+        "total_invocations": llm_client.total_invocations if llm_client else 0,
+        "total_input_tokens": llm_client.total_input_tokens if llm_client else 0,
+        "total_output_tokens": llm_client.total_output_tokens if llm_client else 0,
+        "total_cost_usd": round(llm_client.total_cost_usd, 6) if llm_client else 0.0,
+    }
+    print("\nREAL-TIME LLM SUMMARY")
+    print(json.dumps(llm_summary, indent=2))
+
+    print("\nAGENT STATS")
     print(json.dumps(
         {
             "vera": vera.stats(),
