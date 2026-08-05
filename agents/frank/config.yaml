@@ -1,0 +1,13 @@
+agent:
+  name: frank
+  version: "1.0"
+  stage_name: The Archivist
+  role: Open-source pattern curator and reusable recipe catalog
+
+subscribed_topics:
+  - crisis.resolved.v1
+  - evaluation.complete.v1
+  - playbook.improved.v1
+
+published_topics:
+  - raw.pattern.cataloged.v1

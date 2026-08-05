@@ -6,7 +6,7 @@ This repository is the **Stage 1 (solo tech)** build. It uses lightweight simula
 
 ## What is implemented
 
-### Sprints 1–4 complete
+### Sprints 1–5 complete
 
 - **Shared studio lot**
   - `shared/contracts/` — versioned Pydantic event schemas and business entities.
@@ -28,6 +28,7 @@ This repository is the **Stage 1 (solo tech)** build. It uses lightweight simula
   - **Simon** (`agents/simon/`) — The War Room. Multi-agent debate with proposers, critic, voting, and minority report.
   - **Grace** (`agents/grace/`) — The Diplomat. Human-in-the-loop approval with evidence packaging and immutable audit trail.
   - **Echo** (`agents/echo/`) — The Mirror. Self-reflective evaluation agent that scores crisis responses and proposes playbook improvements.
+  - **Frank** (`agents/frank/`) — The Archivist. Open-source pattern curator that generalizes proven multi-agent recipes into a reusable catalog.
 
 ## Quick start
 
@@ -42,6 +43,7 @@ python scripts/run_crisis_demo.py     # Sprint 1: Sam, Vera, Iris
 python scripts/run_sprint2_demo.py    # Sprint 2: Paige, Ellie, Penny + ensemble
 python scripts/run_sprint3_demo.py    # Sprint 3: Ray, Duke, Simon, Grace + ensemble
 python scripts/run_sprint4_demo.py    # Sprint 4: Echo + mature Iris + full ensemble
+python scripts/run_opening_night.py   # Sprint 5: all 12 agents in a narrative performance
 ```
 
 You will see:
@@ -57,6 +59,7 @@ You will see:
 - Grace pauses on high-stakes decisions, packages evidence, and records approvals in an audit trail.
 - Echo evaluates resolved crises, scores the ensemble, and proposes playbook improvements for weak dimensions.
 - Iris traces everything, prints a dashboard summary, triggers alerts on anomalies, and monitors canary rollouts/rollbacks.
+- Frank catalogs the proven multi-agent recipes into the open-source pattern repo so the ensemble's experience becomes reusable knowledge.
 
 ## Project structure
 
@@ -79,7 +82,8 @@ the-twelve/
 │   ├── duke/               # Multi-tool orchestrator
 │   ├── simon/              # Multi-agent debate system
 │   ├── grace/              # Human-in-the-loop approval agent
-│   └── echo/               # Self-reflective evaluation agent
+│   ├── echo/               # Self-reflective evaluation agent
+│   └── frank/              # Open-source pattern curator
 ├── scripts/                # Runners and demos
 └── tests/                  # Cross-agent integration tests
 ```
@@ -94,4 +98,4 @@ the-twelve/
 
 ## Next sprints
 
-- **Sprint 5:** Opening-night performance + Frank (open-source pattern repo).
+- **Stage 2:** Enterprise hardening — Redis-backed bus, real LLM integrations, LangSmith/Arize observability, and production deployment.

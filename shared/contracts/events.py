@@ -256,3 +256,18 @@ class CanaryCompletedV1(BaseModel):
     control_metrics: dict[str, float]
     reason: str
     completed_at: datetime
+
+
+class PatternCatalogedV1(BaseModel):
+    """Payload for pattern.cataloged.v1 events emitted by Frank."""
+
+    event_schema_version: Literal["1.0"] = "1.0"
+    pattern_id: str
+    pattern_name: str
+    trigger_event_types: list[str]
+    participating_agents: list[str]
+    problem_statement: str
+    solution_summary: str
+    outcome_evidence: list[dict[str, str]]
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    cataloged_at: datetime

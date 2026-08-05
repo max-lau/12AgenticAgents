@@ -52,6 +52,7 @@ class VeraAgent:
             "raw.alert.triggered.v1",
             "raw.canary.started.v1",
             "raw.canary.completed.v1",
+            "raw.pattern.cataloged.v1",
         ]
         for event_type in raw_topics:
             await self.bus.subscribe(event_type, self._on_raw_event)

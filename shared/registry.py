@@ -20,6 +20,7 @@ from shared.contracts.events import (
     InvestigationCompleteV1,
     MemoryStoredV1,
     ModelInvokedV1,
+    PatternCatalogedV1,
     PlaybookImprovedV1,
     PortClosureV1,
     ReroutePlanV1,
@@ -51,6 +52,7 @@ EVENT_REGISTRY: dict[str, Type[BaseModel]] = {
     "alert.triggered.v1": AlertTriggeredV1,
     "canary.started.v1": CanaryStartedV1,
     "canary.completed.v1": CanaryCompletedV1,
+    "pattern.cataloged.v1": PatternCatalogedV1,
 }
 
 
