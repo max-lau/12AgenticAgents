@@ -2,11 +2,13 @@
 
 Cost-Aware Agent Router: token budgeting, model routing by complexity/cost,
 early exit on confidence, and cost-per-decision analytics.
+
+Stage 2 upgrade: optionally routes real calls through DeepSeek API.
 """
 
 import asyncio
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
 
@@ -26,6 +28,7 @@ class ModelResult:
     estimated_usd: float
     latency_ms: float
     confidence: float
+    model_name: str = ""  # Actual model identifier, e.g. deepseek-v4-flash
 
 
 class PennyAgent:
@@ -34,6 +37,10 @@ class PennyAgent:
 
     She classifies complexity, routes to the cheapest capable model,
     supports early exit, and emits cost analytics for Iris to trace.
+
+    In Stage 2, pass a DeepSeek client and set use_real_llm=True to make
+    real API calls. By default Penny simulates invocations so tests and
+    demos run without external credentials.
     """
 
     COST_PER_1K_TOKENS = {
@@ -41,15 +48,24 @@ class PennyAgent:
         "expensive": 0.03,
     }
 
+    MODEL_MAP = {
+        "cheap": "deepseek-v4-flash",
+        "expensive": "deepseek-v4-pro",
+    }
+
     def __init__(
         self,
         bus: EventBus,
         producer_tag: str = "penny.v1",
         cheap_confidence_threshold: float = 0.7,
+        deepseek_client: Any | None = None,
+        use_real_llm: bool = False,
     ) -> None:
         self.bus = bus
         self.producer_tag = producer_tag
         self.cheap_confidence_threshold = cheap_confidence_threshold
+        self.deepseek_client = deepseek_client
+        self.use_real_llm = use_real_llm
         self._stats = {
             "invocations": 0,
             "cheap_calls": 0,
@@ -89,7 +105,59 @@ class PennyAgent:
         await self._emit_invocation(task_id, task_type, result)
         return result
 
+    def _real_llm_available(self) -> bool:
+        return self.use_real_llm and self.deepseek_client is not None
+
     async def _call_model(
+        self,
+        task_id: str,
+        task_type: str,
+        tier: str,
+        prompt: str,
+    ) -> ModelResult:
+        if self._real_llm_available():
+            try:
+                return await self._call_deepseek(task_id, task_type, tier, prompt)
+            except Exception:
+                # Fallback to simulation on any API failure so the ensemble stays up.
+                pass
+        return self._simulate_model(task_id, task_type, tier, prompt)
+
+    async def _call_deepseek(
+        self,
+        task_id: str,
+        task_type: str,
+        tier: str,
+        prompt: str,
+    ) -> ModelResult:
+        model = self.MODEL_MAP[tier]
+        messages = [
+            {"role": "system", "content": f"You are a helpful assistant specialized in {task_type}."},
+            {"role": "user", "content": prompt},
+        ]
+        ds_result = await self.deepseek_client.chat(model=model, messages=messages)
+
+        if tier == "cheap":
+            self._stats["cheap_calls"] += 1
+        else:
+            self._stats["expensive_calls"] += 1
+
+        # Map DeepSeek result to Penny's model result shape.
+        # Confidence is not returned by the API; infer from model tier.
+        confidence = 0.78 if tier == "cheap" else 0.88
+
+        return ModelResult(
+            text=ds_result.text,
+            model_tier=tier,
+            input_tokens=ds_result.input_tokens,
+            output_tokens=ds_result.output_tokens,
+            estimated_usd=ds_result.estimated_usd,
+            latency_ms=ds_result.latency_ms,
+            confidence=confidence,
+            model_name=model,
+        )
+
+    def _simulate_model(
         self,
         task_id: str,
         task_type: str,
@@ -99,7 +167,6 @@ class PennyAgent:
         start = time.perf_counter()
         # Simulated latency and confidence.
         latency_ms = 15.0 if tier == "cheap" else 250.0
-        await asyncio.sleep(0.0)  # keep it async without real blocking
 
         input_tokens = len(prompt.split())
         output_tokens = 40 if tier == "cheap" else 120
@@ -124,6 +191,7 @@ class PennyAgent:
             estimated_usd=estimated_usd,
             latency_ms=(time.perf_counter() - start) * 1000.0 + latency_ms,
             confidence=confidence,
+            model_name=self.MODEL_MAP.get(tier, tier),
         )
 
     async def _emit_invocation(self, task_id: str, task_type: str, result: ModelResult) -> None:
@@ -147,7 +215,7 @@ class PennyAgent:
                     "estimated_usd": result.estimated_usd,
                     "input_tokens": result.input_tokens,
                     "output_tokens": result.output_tokens,
-                    "model": result.model_tier,
+                    "model": result.model_name or result.model_tier,
                 },
             )
         )

@@ -4,6 +4,8 @@ One umbrella program, twelve independent agent projects, one interactive perform
 
 This repository is the **Stage 1 (solo tech)** build. It uses lightweight simulators for external systems and an in-memory event bus so you can run the full crisis performance on a laptop. Everything here upgrades cleanly into the enterprise Stage 2 later.
 
+> **Stage 2 preview:** DeepSeek integration is wired into Penny. Set `DEEPSEEK_API_KEY` and run `scripts/run_deepseek_cost_demo.py` to see real cost-aware model routing.
+
 ## What is implemented
 
 ### Sprints 1–5 complete
@@ -13,6 +15,7 @@ This repository is the **Stage 1 (solo tech)** build. It uses lightweight simula
   - `shared/bus/` — event bus abstraction with an in-memory implementation (Redis-backed bus interface included).
   - `shared/observability/` — structured tracing used by Iris from day one.
   - `shared/knowledge/` — document store for Paige (TF-IDF in Stage 1, vector DB in Stage 2).
+  - `shared/llm/` — optional real LLM client (DeepSeek) for Stage 2 previews.
 - **Simulators**
   - `simulators/port_authority.py` — emits port-closure webhooks, including duplicates and malformed payloads.
   - `simulators/carrier_api.py`, `erp.py`, `crm.py` — staged backend stubs.
@@ -22,7 +25,7 @@ This repository is the **Stage 1 (solo tech)** build. It uses lightweight simula
   - **Iris** (`agents/iris/`) — The Watchtower. Traces every event, exposes a live dashboard, supports replay by correlation ID, and triggers alerts on anomalies, canary regressions, and rollback conditions.
   - **Paige** (`agents/paige/`) — The Librarian. RAG with citation grounding, confidence flags, and human fallback.
   - **Ellie** (`agents/ellie/`) — The Confidant. Cross-channel conversation memory with compression and relevance scoring.
-  - **Penny** (`agents/penny/`) — The Producer. Cost-aware model router with early exit and per-decision analytics.
+  - **Penny** (`agents/penny/`) — The Producer. Cost-aware model router with early exit and per-decision analytics. Stage 2 preview: routes real calls to `deepseek-v4-flash` or `deepseek-v4-pro`.
   - **Ray** (`agents/ray/`) — The Detective. ReAct planning loop with iteration limits, self-critique, and fraud detection.
   - **Duke** (`agents/duke/`) — The Conductor. Multi-tool orchestration with parallel execution, permission scoping, and conflict resolution.
   - **Simon** (`agents/simon/`) — The War Room. Multi-agent debate with proposers, critic, voting, and minority report.
@@ -42,8 +45,12 @@ pip install -e ".[dev]"
 python scripts/run_crisis_demo.py     # Sprint 1: Sam, Vera, Iris
 python scripts/run_sprint2_demo.py    # Sprint 2: Paige, Ellie, Penny + ensemble
 python scripts/run_sprint3_demo.py    # Sprint 3: Ray, Duke, Simon, Grace + ensemble
-python scripts/run_sprint4_demo.py    # Sprint 4: Echo + mature Iris + full ensemble
-python scripts/run_opening_night.py   # Sprint 5: all 12 agents in a narrative performance
+python scripts/run_sprint4_demo.py          # Sprint 4: Echo + mature Iris + full ensemble
+python scripts/run_opening_night.py         # Sprint 5: all 12 agents in a narrative performance
+
+# Stage 2 preview — requires DEEPSEEK_API_KEY
+export DEEPSEEK_API_KEY="sk-..."
+python scripts/run_deepseek_cost_demo.py    # real cost-aware DeepSeek routing
 ```
 
 You will see:
@@ -69,7 +76,8 @@ the-twelve/
 │   ├── contracts/          # Pydantic schemas: envelope, events, entities
 │   ├── bus/                # Event bus abstraction + in-memory impl
 │   ├── observability/      # Tracing and structured logging
-│   └── knowledge/          # Document store for Paige
+│   ├── knowledge/          # Document store for Paige
+│   └── llm/                # Optional real LLM clients (DeepSeek)
 ├── simulators/             # Staged external systems
 ├── agents/
 │   ├── sam/                # Event-triggered automation agent
@@ -87,6 +95,22 @@ the-twelve/
 ├── scripts/                # Runners and demos
 └── tests/                  # Cross-agent integration tests
 ```
+
+## Stage 2 preview: DeepSeek cost-aware routing
+
+Penny can route real LLM calls through DeepSeek's API:
+
+1. Sign up at [platform.deepseek.com](https://platform.deepseek.com/sign_up) and create an API key.
+2. Set the environment variable:
+   ```bash
+   export DEEPSEEK_API_KEY="sk-..."
+   ```
+3. Run the Stage 2 preview demo:
+   ```bash
+   python scripts/run_deepseek_cost_demo.py
+   ```
+
+The demo sends one cheap task to `deepseek-v4-flash` and one complex task to `deepseek-v4-pro`, then prints the real token counts, latency, and cost savings. If `DEEPSEEK_API_KEY` is not set, Penny falls back to simulation so all other demos still work.
 
 ## Design rules
 
